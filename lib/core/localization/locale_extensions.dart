@@ -1,12 +1,11 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:hiddify/gen/fonts.gen.dart';
 import 'package:hiddify/gen/translations.g.dart';
 
 extension AppLocaleX on AppLocale {
-  String get preferredFontFamily =>
-      this == AppLocale.fa ? FontFamily.shabnam : (kIsWeb || !Platform.isWindows ? "" : FontFamily.emoji);
+  /// UnsungHero's own face everywhere it has the glyphs; Persian keeps Shabnam.
+  String get preferredFontFamily => this == AppLocale.fa ? FontFamily.shabnam : appFontFamily;
+
+  static const appFontFamily = "LXGW Marker Gothic";
 
   String get localeName => switch (flutterLocale.toString()) {
     "ar" => "العربية",

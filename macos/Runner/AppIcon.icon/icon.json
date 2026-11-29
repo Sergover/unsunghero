@@ -14,7 +14,7 @@
           "image-name": "logo.png",
           "name": "emblem",
           "position": {
-            "scale": 1,
+            "scale": 1.22,
             "translation-in-points": [
               0,
               0

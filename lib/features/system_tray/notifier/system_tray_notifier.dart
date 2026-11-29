@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
+import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/proxy/active/active_proxy_notifier.dart';
@@ -135,18 +137,10 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
         },
         disabled: connection.isSwitching,
       ),
-      MenuItem.submenu(
-        label: t.pages.settings.inbound.serviceMode,
-        icon: Assets.images.trayIconIco,
-        submenu: Menu(
-          items: [
-            ...ServiceMode.choices.map(
-              (e) => MenuItem.checkbox(checked: e == serviceMode, key: e.name, label: e.present(t)),
-            ),
-          ],
-        ),
-      ),
+      // the server list; only while connected, as the list is the core's
+      MenuItem(key: 'location', label: t.pages.home.chooseLocation, disabled: connection is! Connected),
       MenuItem.separator(),
+      MenuItem(key: 'settings', label: t.pages.settings.title),
       MenuItem(key: 'quit', label: t.common.quit),
     ],
   );
@@ -161,7 +155,12 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
     final isWindows = PlatformUtils.isWindows;
     switch (badge) {
       case DesktopBadgeStatus.ok:
-        return isWindows ? images.trayIconConnectedIco : images.trayIconConnectedPng.path;
+        // the silhouette with its gold glow: light on a dark bar, navy on a light one
+        return isWindows
+            ? images.trayIconConnectedIco
+            : isDarkMode
+            ? images.trayIconConnectedPng.path
+            : images.trayIconConnectedDark.path;
       case DesktopBadgeStatus.error:
         return isWindows ? images.trayIconDisconnectedIco : images.trayIconDisconnectedPng.path;
       case DesktopBadgeStatus.none:
@@ -211,10 +210,12 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
       await ref.read(connectionNotifierProvider.notifier).toggleConnection();
     } else if (menuItem.key == 'quit') {
       await ref.read(windowNotifierProvider.notifier).exit();
-    } else {
-      final newMode = ServiceMode.values.byName(menuItem.key!);
-      loggy.debug("switching service mode: [$newMode]");
-      await ref.read(ConfigOptions.serviceMode.notifier).update(newMode);
+    } else if (menuItem.key == 'settings' || menuItem.key == 'location') {
+      await ref.read(windowNotifierProvider.notifier).show();
+      final context = rootNavKey.currentContext;
+      if (context != null && context.mounted) {
+        GoRouter.of(context).goNamed(menuItem.key == 'settings' ? 'settings' : 'proxies');
+      }
     }
   }
 

@@ -103,7 +103,20 @@
   "pages": {
     "home": {
       "title": "Home",
-      "quickSettings": "Quick settings"
+      "quickSettings": "Quick settings",
+      "protected": "Protected",
+      "off": "Off",
+      "tapToProtect": "Tap to turn protection on",
+      "location": "Location",
+      "chooseLocation": "Choose location",
+      "speed": "Speed",
+      "secureChannel": "secure channel",
+      "notConnected": "not connected",
+      "accessLink": "Access link",
+      "accessLinkMsg": "Paste the link from the bot, or refresh it",
+      "noAccessLink": "No access link yet",
+      "paste": "Paste",
+      "refresh": "Refresh"
     },
     "proxies": {
       "title": "Proxies",

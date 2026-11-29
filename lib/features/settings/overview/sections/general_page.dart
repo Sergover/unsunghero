@@ -16,6 +16,9 @@ import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:humanizer/humanizer.dart';
 
+/// The technical settings UnsungHero keeps out of sight (analytics, memory limit, test URLs…).
+const _advanced = false;
+
 class GeneralPage extends HookConsumerWidget {
   const GeneralPage({super.key});
   @override
@@ -28,20 +31,22 @@ class GeneralPage extends HookConsumerWidget {
         children: [
           const LocalePrefTile(),
           const ThemeModePrefTile(),
-          const EnableAnalyticsPrefTile(),
-          SwitchListTile.adaptive(
-            title: Text(t.pages.settings.general.reduceAnimations),
-            subtitle: Text(t.pages.settings.general.reduceAnimationsMsg),
-            secondary: const Icon(Icons.animation_rounded),
-            value: ref.watch(Preferences.reduceAnimations),
-            onChanged: ref.read(Preferences.reduceAnimations.notifier).update,
-          ),
-          SwitchListTile.adaptive(
-            title: Text(t.pages.settings.general.autoIpCheck),
-            value: ref.watch(Preferences.autoCheckIp),
-            secondary: const Icon(Icons.flag_rounded),
-            onChanged: ref.read(Preferences.autoCheckIp.notifier).update,
-          ),
+          if (_advanced) const EnableAnalyticsPrefTile(),
+          if (_advanced)
+            SwitchListTile.adaptive(
+              title: Text(t.pages.settings.general.reduceAnimations),
+              subtitle: Text(t.pages.settings.general.reduceAnimationsMsg),
+              secondary: const Icon(Icons.animation_rounded),
+              value: ref.watch(Preferences.reduceAnimations),
+              onChanged: ref.read(Preferences.reduceAnimations.notifier).update,
+            ),
+          if (_advanced)
+            SwitchListTile.adaptive(
+              title: Text(t.pages.settings.general.autoIpCheck),
+              value: ref.watch(Preferences.autoCheckIp),
+              secondary: const Icon(Icons.flag_rounded),
+              onChanged: ref.read(Preferences.autoCheckIp.notifier).update,
+            ),
           if (PlatformUtils.isAndroid) ...[
             SwitchListTile.adaptive(
               title: Text(t.pages.settings.general.dynamicNotification),
@@ -85,7 +90,7 @@ class GeneralPage extends HookConsumerWidget {
           ],
           if (PlatformUtils.isAndroid) const BatteryOptimizationWidget(),
           // iOS ends a VPN that outgrows its memory budget: the limit is always on there
-          if (!PlatformUtils.isIOS)
+          if (_advanced && !PlatformUtils.isIOS)
             SwitchListTile.adaptive(
               title: Text(t.pages.settings.general.memoryLimit),
               subtitle: Text(t.pages.settings.general.memoryLimitMsg),
@@ -96,69 +101,71 @@ class GeneralPage extends HookConsumerWidget {
           // Debug mode and log level moved to the Logs page. Both decide how
           // much is recorded, which is only meaningful next to the logs
           // themselves — and next to the filters that decide what is shown.
-          ValuePreferenceWidget(
-            value: ref.watch(ConfigOptions.connectionTestUrl),
-            preferences: ref.watch(ConfigOptions.connectionTestUrl.notifier),
-            title: t.pages.settings.general.connectionTestUrl,
-            icon: Icons.link_rounded,
-          ),
-          ListTile(
-            title: Text(t.pages.settings.general.urlTestInterval),
-            subtitle: Text(ref.watch(ConfigOptions.urlTestInterval).toApproximateTime(isRelativeToNow: false)),
-            leading: const Icon(Icons.timer_rounded),
-            onTap: () async => await ref
-                .read(dialogNotifierProvider.notifier)
-                .showSettingSlider(
-                  title: t.pages.settings.general.urlTestInterval,
-                  initialValue: ref.watch(ConfigOptions.urlTestInterval).inMinutes.coerceIn(0, 60).toDouble(),
-                  onReset: ref.read(ConfigOptions.urlTestInterval.notifier).reset,
-                  min: 1,
-                  max: 60,
-                  divisions: 60,
-                  labelGen: (value) => Duration(minutes: value.toInt()).toApproximateTime(isRelativeToNow: false),
-                )
-                .then((value) async {
-                  if (value == null) return;
-                  await ref.read(ConfigOptions.urlTestInterval.notifier).update(Duration(minutes: value.toInt()));
-                }),
-          ),
-          // how a speed test of the proxy list runs: download or upload, how much, how many proxies
-          ListTile(
-            title: Text(t.pages.settings.general.speedTest),
-            subtitle: Text(
-              [
-                switch (ref.watch(ConfigOptions.speedTestDirection)) {
-                  SpeedTestDirection.download => t.pages.proxies.speedTest.download,
-                  SpeedTestDirection.upload => t.pages.proxies.speedTest.upload,
-                  SpeedTestDirection.both => t.pages.proxies.speedTest.both,
-                },
-                t.pages.settings.general.megabytes(n: ref.watch(ConfigOptions.uploadTestSize)),
-                if (ref.watch(ConfigOptions.uploadTestLimit) case final limit when limit > 0)
-                  t.pages.proxies.speedTest.fastest(n: limit)
-                else
-                  t.pages.proxies.speedTest.all,
-              ].join(' · '),
+          if (_advanced) ...[
+            ValuePreferenceWidget(
+              value: ref.watch(ConfigOptions.connectionTestUrl),
+              preferences: ref.watch(ConfigOptions.connectionTestUrl.notifier),
+              title: t.pages.settings.general.connectionTestUrl,
+              icon: Icons.link_rounded,
             ),
-            leading: const Icon(Icons.speed_rounded),
-            onTap: () => ref.read(dialogNotifierProvider.notifier).showSpeedTest(start: false),
-          ),
-          ValuePreferenceWidget(
-            value: ref.watch(ConfigOptions.clashApiPort),
-            preferences: ref.watch(ConfigOptions.clashApiPort.notifier),
-            title: t.pages.settings.general.clashApiPort,
-            icon: Icons.api_rounded,
-            validateInput: isPort,
-            digitsOnly: true,
-            inputToValue: int.tryParse,
-          ),
-          if (Platform.isMacOS || Platform.isIOS || Platform.isWindows)
-            SwitchListTile.adaptive(
-              title: Text(t.pages.settings.general.useSystemTlsEngine),
-              subtitle: Text(t.pages.settings.general.useSystemTlsEngineMsg),
-              secondary: const Icon(Icons.verified_user_rounded),
-              value: ref.watch(ConfigOptions.useSystemTlsEngine),
-              onChanged: ref.read(ConfigOptions.useSystemTlsEngine.notifier).update,
+            ListTile(
+              title: Text(t.pages.settings.general.urlTestInterval),
+              subtitle: Text(ref.watch(ConfigOptions.urlTestInterval).toApproximateTime(isRelativeToNow: false)),
+              leading: const Icon(Icons.timer_rounded),
+              onTap: () async => await ref
+                  .read(dialogNotifierProvider.notifier)
+                  .showSettingSlider(
+                    title: t.pages.settings.general.urlTestInterval,
+                    initialValue: ref.watch(ConfigOptions.urlTestInterval).inMinutes.coerceIn(0, 60).toDouble(),
+                    onReset: ref.read(ConfigOptions.urlTestInterval.notifier).reset,
+                    min: 1,
+                    max: 60,
+                    divisions: 60,
+                    labelGen: (value) => Duration(minutes: value.toInt()).toApproximateTime(isRelativeToNow: false),
+                  )
+                  .then((value) async {
+                    if (value == null) return;
+                    await ref.read(ConfigOptions.urlTestInterval.notifier).update(Duration(minutes: value.toInt()));
+                  }),
             ),
+            // how a speed test of the proxy list runs: download or upload, how much, how many proxies
+            ListTile(
+              title: Text(t.pages.settings.general.speedTest),
+              subtitle: Text(
+                [
+                  switch (ref.watch(ConfigOptions.speedTestDirection)) {
+                    SpeedTestDirection.download => t.pages.proxies.speedTest.download,
+                    SpeedTestDirection.upload => t.pages.proxies.speedTest.upload,
+                    SpeedTestDirection.both => t.pages.proxies.speedTest.both,
+                  },
+                  t.pages.settings.general.megabytes(n: ref.watch(ConfigOptions.uploadTestSize)),
+                  if (ref.watch(ConfigOptions.uploadTestLimit) case final limit when limit > 0)
+                    t.pages.proxies.speedTest.fastest(n: limit)
+                  else
+                    t.pages.proxies.speedTest.all,
+                ].join(' · '),
+              ),
+              leading: const Icon(Icons.speed_rounded),
+              onTap: () => ref.read(dialogNotifierProvider.notifier).showSpeedTest(start: false),
+            ),
+            ValuePreferenceWidget(
+              value: ref.watch(ConfigOptions.clashApiPort),
+              preferences: ref.watch(ConfigOptions.clashApiPort.notifier),
+              title: t.pages.settings.general.clashApiPort,
+              icon: Icons.api_rounded,
+              validateInput: isPort,
+              digitsOnly: true,
+              inputToValue: int.tryParse,
+            ),
+            if (Platform.isMacOS || Platform.isIOS || Platform.isWindows)
+              SwitchListTile.adaptive(
+                title: Text(t.pages.settings.general.useSystemTlsEngine),
+                subtitle: Text(t.pages.settings.general.useSystemTlsEngineMsg),
+                secondary: const Icon(Icons.verified_user_rounded),
+                value: ref.watch(ConfigOptions.useSystemTlsEngine),
+                onChanged: ref.read(ConfigOptions.useSystemTlsEngine.notifier).update,
+              ),
+          ],
         ],
       ),
     );

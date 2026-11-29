@@ -192,6 +192,9 @@ flutter:
     - family: Emoji
       fonts:
         - asset: assets/fonts/Emoji.ttf
+    - family: LXGW Marker Gothic
+      fonts:
+        - asset: assets/fonts/LXGWMarkerGothic.ttf
 
 flutter_gen:
   output: lib/gen/

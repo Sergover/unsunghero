@@ -666,7 +666,8 @@ abstract class ConfigOptions {
         enablePadding: ref.watch(enableTlsPadding),
         paddingSize: ref.watch(tlsPaddingSize),
       ),
-      chainStatus: ref.watch(chainStatus),
+      // UnsungHero runs without the chain (Psiphon unblocker, WARP extra security): always off
+      chainStatus: ChainStatus.off,
       extraSecurity: SingboxExtraSecurityOption(
         mode: ref.watch(extraSecurityMode).coreKey(ref.watch(extraSecurityWarpTunnel)),
         warp: SingboxExtraSecurityWarpOption(
@@ -723,6 +724,9 @@ class ConfigOptionRepository with ExceptionHandler, InfraLogger {
         (options) => Either.tryCatch(() {
           final own = options.toJson();
           final merged = ProfileParser.applyProfileOverride(options.toJson(), profileOverride);
+          // a subscription's extra-security header must not turn the chain on either
+          merged['chain-status'] = ChainStatus.off.key;
+          merged.remove('extra-security');
           return SingboxConfigOption.fromJson(keepOwnDnsBehindExtraSecurity(own, merged));
         }, ConfigOptionFailure.unexpected),
       );

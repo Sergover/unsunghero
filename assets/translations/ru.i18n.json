@@ -107,7 +107,20 @@
   "pages": {
     "home": {
       "title": "Главная",
-      "quickSettings": "Быстрые настройки"
+      "quickSettings": "Быстрые настройки",
+      "protected": "Защита включена",
+      "off": "Выключено",
+      "tapToProtect": "Нажми, чтобы включить защиту",
+      "location": "Локация",
+      "chooseLocation": "Выбрать локацию",
+      "speed": "Скорость",
+      "secureChannel": "защищённый канал",
+      "notConnected": "не подключено",
+      "accessLink": "Ссылка доступа",
+      "accessLinkMsg": "Вставь ссылку из бота или обнови её",
+      "noAccessLink": "Ссылки доступа пока нет",
+      "paste": "Вставить",
+      "refresh": "Обновить"
     },
     "proxies": {
       "title": "Прокси",
