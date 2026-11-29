@@ -30,11 +30,11 @@ Map<String, dynamic> _release(
 void main() {
   group('a release tag', () {
     test('names its version', () {
-      final release = GithubReleaseParser.parse(_release('v5.4.0', assets: ['Hiddify-MacOS.dmg']))!;
+      final release = GithubReleaseParser.parse(_release('v5.4.0', assets: ['UnsungHero-MacOS.dmg']))!;
       expect(release.version, '5.4.0');
       expect(release.preRelease, isFalse);
       expect(release.flavor, Environment.prod);
-      expect(release.asset('Hiddify-MacOS.dmg')!.size, 42);
+      expect(release.asset('UnsungHero-MacOS.dmg')!.size, 42);
     });
 
     test('still a pre-release on GitHub is one, whatever its tag', () {
@@ -98,35 +98,35 @@ void main() {
       _release(
         'v5.4.0',
         assets: [
-          'Hiddify-Android-arm64.apk',
-          'Hiddify-Android-arm7.apk',
-          'Hiddify-Android-x86_64.apk',
-          'Hiddify-Android-universal.apk',
-          'Hiddify-Windows-Setup-x64.exe',
-          'Hiddify-Windows-Setup-x64.Msix',
-          'Hiddify-Windows-Portable-x64.zip',
-          'Hiddify-Linux-x64.AppImage',
-          'Hiddify-Debian-x64.deb',
-          'Hiddify-MacOS.dmg',
-          'Hiddify-MacOS-AppStore.dmg',
+          'UnsungHero-Android-arm64.apk',
+          'UnsungHero-Android-arm7.apk',
+          'UnsungHero-Android-x86_64.apk',
+          'UnsungHero-Android-universal.apk',
+          'UnsungHero-Windows-Setup-x64.exe',
+          'UnsungHero-Windows-Setup-x64.Msix',
+          'UnsungHero-Windows-Portable-x64.zip',
+          'UnsungHero-Linux-x64.AppImage',
+          'UnsungHero-Debian-x64.deb',
+          'UnsungHero-MacOS.dmg',
+          'UnsungHero-MacOS-AppStore.dmg',
         ],
       ),
     )!;
     String? asset(InstallKind kind, {List<String> abis = const []}) => kind.assetIn(release, abis: abis)?.name;
 
     test('an APK is the one of the device ABI, else the universal one', () {
-      expect(asset(InstallKind.androidApk, abis: ['arm64-v8a', 'armeabi-v7a']), 'Hiddify-Android-arm64.apk');
-      expect(asset(InstallKind.androidApk, abis: ['armeabi-v7a']), 'Hiddify-Android-arm7.apk');
-      expect(asset(InstallKind.androidApk, abis: ['x86_64']), 'Hiddify-Android-x86_64.apk');
-      expect(asset(InstallKind.androidApk, abis: ['riscv64']), 'Hiddify-Android-universal.apk');
-      expect(asset(InstallKind.androidApk), 'Hiddify-Android-universal.apk');
+      expect(asset(InstallKind.androidApk, abis: ['arm64-v8a', 'armeabi-v7a']), 'UnsungHero-Android-arm64.apk');
+      expect(asset(InstallKind.androidApk, abis: ['armeabi-v7a']), 'UnsungHero-Android-arm7.apk');
+      expect(asset(InstallKind.androidApk, abis: ['x86_64']), 'UnsungHero-Android-x86_64.apk');
+      expect(asset(InstallKind.androidApk, abis: ['riscv64']), 'UnsungHero-Android-universal.apk');
+      expect(asset(InstallKind.androidApk), 'UnsungHero-Android-universal.apk');
     });
 
     test('each desktop install takes its own format, never a store build', () {
-      expect(asset(InstallKind.windowsSetup), 'Hiddify-Windows-Setup-x64.exe');
-      expect(asset(InstallKind.linuxAppImage), 'Hiddify-Linux-x64.AppImage');
-      expect(asset(InstallKind.linuxDeb), 'Hiddify-Debian-x64.deb');
-      expect(asset(InstallKind.macOS), 'Hiddify-MacOS.dmg');
+      expect(asset(InstallKind.windowsSetup), 'UnsungHero-Windows-Setup-x64.exe');
+      expect(asset(InstallKind.linuxAppImage), 'UnsungHero-Linux-x64.AppImage');
+      expect(asset(InstallKind.linuxDeb), 'UnsungHero-Debian-x64.deb');
+      expect(asset(InstallKind.macOS), 'UnsungHero-MacOS.dmg');
     });
 
     test('on an arm64 Linux the update is the arm64 build, never the x64 one', () {
@@ -134,16 +134,16 @@ void main() {
         _release(
           'v5.6.0',
           assets: [
-            'Hiddify-Linux-x64.AppImage',
-            'Hiddify-Debian-x64.deb',
-            'Hiddify-Linux-arm64.AppImage',
-            'Hiddify-Debian-arm64.deb',
+            'UnsungHero-Linux-x64.AppImage',
+            'UnsungHero-Debian-x64.deb',
+            'UnsungHero-Linux-arm64.AppImage',
+            'UnsungHero-Debian-arm64.deb',
           ],
         ),
       )!;
       String? arm(InstallKind kind, RemoteVersionEntity r) => kind.assetIn(r, arm64: true)?.name;
-      expect(arm(InstallKind.linuxAppImage, withArm), 'Hiddify-Linux-arm64.AppImage');
-      expect(arm(InstallKind.linuxDeb, withArm), 'Hiddify-Debian-arm64.deb');
+      expect(arm(InstallKind.linuxAppImage, withArm), 'UnsungHero-Linux-arm64.AppImage');
+      expect(arm(InstallKind.linuxDeb, withArm), 'UnsungHero-Debian-arm64.deb');
       // a release without arm64 Linux files opens the release page instead of installing x64
       expect(arm(InstallKind.linuxAppImage, release), isNull);
       expect(arm(InstallKind.linuxDeb, release), isNull);
