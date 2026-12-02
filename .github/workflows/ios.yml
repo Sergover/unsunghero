@@ -1,0 +1,44 @@
+# iOS on demand (UnsungHero): the signed IPA, then TestFlight. Run it from the Actions tab on the
+# branch to build. Needs the Apple signing secrets and the App Store Connect API key.
+name: iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: dev or prod (which hiddify-core release the Makefile downloads).
+        type: string
+        default: prod
+      runner:
+        description: Runner for the build (macos-26, or macos-15-intel when macos-26 has no capacity).
+        type: string
+        default: macos-26
+      testflight:
+        description: Upload the IPA to TestFlight.
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-ios.yml
+    secrets: inherit
+    permissions:
+      contents: read
+    with:
+      release: true
+      channel: ${{ inputs.channel }}
+      generated-code: false
+      runner: ${{ inputs.runner }}
+
+  testflight:
+    if: inputs.testflight
+    needs: build
+    uses: ./.github/workflows/testflight.yml
+    secrets: inherit
+    permissions:
+      actions: read
+      # The ios-build/<version>/<build> tags
+      contents: write
+    with:
+      ios: true
+      macos: false
