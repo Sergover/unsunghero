@@ -17,9 +17,14 @@ on:
         description: Upload the IPA to TestFlight.
         type: boolean
         default: true
+      run-id:
+        description: Skip the build and upload the IPA of this earlier run instead.
+        type: string
+        default: ''
 
 jobs:
   build:
+    if: inputs.run-id == ''
     uses: ./.github/workflows/build-ios.yml
     secrets: inherit
     permissions:
@@ -31,7 +36,7 @@ jobs:
       runner: ${{ inputs.runner }}
 
   testflight:
-    if: inputs.testflight
+    if: ${{ !cancelled() && inputs.testflight && (inputs.run-id != '' || needs.build.result == 'success') }}
     needs: build
     uses: ./.github/workflows/testflight.yml
     secrets: inherit
@@ -40,5 +45,7 @@ jobs:
       # The ios-build/<version>/<build> tags
       contents: write
     with:
+      run-id: ${{ inputs.run-id }}
       ios: true
       macos: false
+      runner: ${{ inputs.runner }}

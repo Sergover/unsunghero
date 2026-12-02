@@ -24,11 +24,15 @@ on:
         description: Upload the Mac App Store pkg.
         type: boolean
         default: true
+      runner:
+        description: The runs-on label (macos-26, or macos-15-intel when macos-26 has no capacity).
+        type: string
+        default: macos-26
 
 jobs:
   upload:
     name: testflight-upload
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 60
     permissions:
       actions: read
