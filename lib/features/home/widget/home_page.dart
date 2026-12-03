@@ -10,7 +10,6 @@ import 'package:hiddify/features/home/widget/hero_button.dart';
 import 'package:hiddify/features/home/widget/status_card.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/proxy/active/active_proxy_delay_indicator.dart';
-import 'package:hiddify/gen/assets.gen.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// The home page: the hero in the middle of a dark field, light around him while the protection
@@ -27,25 +26,10 @@ class HomePage extends HookConsumerWidget {
     return Scaffold(
       backgroundColor: HeroColors.night,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF15171C),
+        backgroundColor: HeroColors.night,
         foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: Row(
-          children: [
-            Assets.images.logo.svg(height: 24),
-            const Gap(8),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: t.common.appTitle),
-                  const TextSpan(text: " "),
-                  const WidgetSpan(child: AppVersionLabel(), alignment: PlaceholderAlignment.middle),
-                ],
-              ),
-            ),
-          ],
-        ),
         actions: [
           if (!hasProfile)
             Semantics(
@@ -72,41 +56,6 @@ class HomePage extends HookConsumerWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // the field: dark at the edges, light round the hero; the light reaches further while
-          // the protection is on
-          RepaintBoundary(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeInOut,
-              decoration: BoxDecoration(
-                gradient: look.isOn
-                    ? const RadialGradient(
-                        center: Alignment(0, -.2),
-                        radius: 1.05,
-                        colors: [
-                          HeroColors.cream,
-                          HeroColors.cream,
-                          Color(0xFFD9D3C4),
-                          HeroColors.haze,
-                          HeroColors.dusk,
-                        ],
-                        stops: [0, .36, .62, .86, 1],
-                      )
-                    : const RadialGradient(
-                        center: Alignment(0, -.2),
-                        radius: .55,
-                        colors: [
-                          HeroColors.cream,
-                          Color(0xFFE6E0D2),
-                          HeroColors.haze,
-                          HeroColors.dusk,
-                          HeroColors.night,
-                        ],
-                        stops: [0, .24, .52, .78, 1],
-                      ),
-              ),
-            ),
-          ),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
@@ -124,7 +73,7 @@ class HomePage extends HookConsumerWidget {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  HeroConnectionButton(size: constraints.maxWidth < 420 ? 180 : 200),
+                                  HeroConnectionButton(size: constraints.maxWidth < 420 ? 200 : 250),
                                   const Gap(8),
                                   const ActiveProxyDelayIndicator(),
                                 ],
@@ -132,7 +81,7 @@ class HomePage extends HookConsumerWidget {
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                            padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
                             child: StatusCard(look: look),
                           ),
                         ],
@@ -143,6 +92,7 @@ class HomePage extends HookConsumerWidget {
               ),
             ),
           ),
+          const Positioned(right: 10, bottom: 6, child: AppVersionLabel()),
         ],
       ),
     );
@@ -164,12 +114,12 @@ class AppVersionLabel extends HookConsumerWidget {
       label: t.common.version,
       button: false,
       child: Container(
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(4)),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .06), borderRadius: BorderRadius.circular(4)),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
         child: Text(
           version,
           textDirection: TextDirection.ltr,
-          style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
+          style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: .45)),
         ),
       ),
     );

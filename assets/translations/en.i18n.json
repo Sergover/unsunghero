@@ -106,6 +106,8 @@
       "quickSettings": "Quick settings",
       "protected": "Protected",
       "off": "Off",
+      "turnOn": "Turn protection on",
+      "turnOff": "Turn off",
       "tapToProtect": "Tap to turn protection on",
       "location": "Location",
       "chooseLocation": "Choose location",

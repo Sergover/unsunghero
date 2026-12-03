@@ -45,12 +45,12 @@ class StatusCard extends HookConsumerWidget {
     final fg = on ? HeroColors.navy : Colors.white.withValues(alpha: .85);
     final muted = fg.withValues(alpha: .7);
     final line = on ? const Color(0xFFECE7DB) : Colors.white.withValues(alpha: .14);
-    final titleStyle = theme.textTheme.titleSmall?.copyWith(color: fg, fontWeight: FontWeight.w600);
-    final smallStyle = theme.textTheme.bodySmall?.copyWith(color: muted);
+    final titleStyle = theme.textTheme.titleMedium?.copyWith(color: fg, fontWeight: FontWeight.w600);
+    final smallStyle = theme.textTheme.bodyMedium?.copyWith(color: muted);
 
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
         child: Row(
@@ -60,11 +60,11 @@ class StatusCard extends HookConsumerWidget {
               child: InkWell(
                 onTap: on ? () => context.goNamed('proxies') : null,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   child: Row(
                     children: [
                       SizedBox.square(
-                        dimension: 36,
+                        dimension: 44,
                         child: code == null
                             ? DecoratedBox(
                                 decoration: BoxDecoration(
@@ -116,7 +116,7 @@ class StatusCard extends HookConsumerWidget {
             VerticalDivider(width: 1, thickness: 1, color: line),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 child: Row(
                   children: [
                     Text(t.pages.home.speed, style: titleStyle),

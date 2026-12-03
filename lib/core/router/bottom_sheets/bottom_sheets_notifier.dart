@@ -6,9 +6,14 @@ import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/features/app_based_routing/model/app_package_info.dart';
 import 'package:hiddify/features/app_based_routing/overview/app_list_share_modal.dart';
+import 'package:hiddify/features/connection/model/connection_status.dart';
+import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/connection/widget/connection_health_sheet.dart';
 import 'package:hiddify/features/log/overview/logs_modals.dart';
+import 'package:hiddify/features/profile/add/add_profile_dialog.dart';
 import 'package:hiddify/features/profile/add/add_profile_modal.dart';
+import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
+import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
 import 'package:hiddify/features/profile/overview/profiles_modal.dart';
 import 'package:hiddify/utils/link_parsers.dart';
 
@@ -55,19 +60,45 @@ class BottomSheetsNotifier extends _$BottomSheetsNotifier {
     return host.isNotEmpty ? host : target;
   }
 
+  static bool _isOurHost(String host) {
+    final h = host.toLowerCase();
+    return h == 'unsunghero.bot' || h.endsWith('.unsunghero.bot') || h == 'voin.one' || h.endsWith('.voin.one');
+  }
+
+  /// Turns the protection on when a profile is there and nothing is running yet.
+  Future<void> _connectIfIdle() async {
+    if (ref.read(activeProfileProvider).valueOrNull == null) return;
+    if (ref.read(connectionNotifierProvider).valueOrNull case Disconnected()) {
+      await ref.read(connectionNotifierProvider.notifier).toggleConnection();
+    }
+  }
+
   Future<void> showAddProfile({String? url, bool triggeredByDeepLink = false}) async {
     if (url != null && triggeredByDeepLink) {
-      // Preventing Zero-click SSRF
-      final t = ref.watch(translationsProvider).requireValue;
-      final isConfirmed = await ref
-          .read(dialogNotifierProvider.notifier)
-          .showConfirmation(
-            title: t.dialogs.confirmation.addProfileByDeepLinkWarning.title,
-            message: t.dialogs.confirmation.addProfileByDeepLinkWarning.message(host: _deepLinkHost(url)),
-          );
+      final host = _deepLinkHost(url);
+      // Our own access links need no question: the page the bot opens is ours. Anything else
+      // asks first (Zero-click SSRF).
+      var isConfirmed = _isOurHost(host);
+      if (!isConfirmed) {
+        final t = ref.watch(translationsProvider).requireValue;
+        isConfirmed = await ref
+            .read(dialogNotifierProvider.notifier)
+            .showConfirmation(
+              title: t.dialogs.confirmation.addProfileByDeepLinkWarning.title,
+              message: t.dialogs.confirmation.addProfileByDeepLinkWarning.message(host: host),
+            );
+      }
       if (isConfirmed) {
         await _show(isScrollControlled: true, child: AddProfileModal(url: url));
+        // one tap on the page: the access is added and the protection goes on
+        await _connectIfIdle();
       }
+    } else if (url == null) {
+      // the four ways to add a profile, as a card in the middle of the screen
+      final context = rootNavKey.currentContext;
+      if (context == null) return;
+      ref.read(addProfilePageNotifierProvider.notifier).goOptions();
+      await showDialog<void>(context: context, builder: (_) => const AddProfileDialog());
     } else {
       await _show(isScrollControlled: true, child: AddProfileModal(url: url));
     }

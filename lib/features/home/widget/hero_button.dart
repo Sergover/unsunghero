@@ -53,7 +53,7 @@ extension HeroLookX on HeroLook {
 /// The hero in a white circle: tap to connect or disconnect. While connected, gold rays turn
 /// slowly round it and a gold ring breathes, the protective field.
 class HeroConnectionButton extends HookConsumerWidget {
-  const HeroConnectionButton({super.key, this.size = 200});
+  const HeroConnectionButton({super.key, this.size = 240});
 
   final double size;
 
@@ -101,11 +101,6 @@ class HeroConnectionButton extends HookConsumerWidget {
       HeroLook.disconnecting => t.connection.disconnecting,
       HeroLook.failed => t.connection.failed,
     };
-    final hint = switch (look) {
-      HeroLook.disconnected => t.pages.home.tapToProtect,
-      HeroLook.failed => t.connection.tapToRetry,
-      _ => null,
-    };
     final textColor = look.isDark ? Colors.white : HeroColors.navy;
     final hintColor = look.isDark ? Colors.white.withValues(alpha: .78) : HeroColors.navy.withValues(alpha: .7);
 
@@ -118,7 +113,36 @@ class HeroConnectionButton extends HookConsumerWidget {
           height: size + field,
           child: Stack(
             alignment: Alignment.center,
+            clipBehavior: Clip.none,
             children: [
+              // the light round the hero, always centred on him: small while off, wide while on
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeInOut,
+                width: look.isOn ? size * 4.2 : size * 2.6,
+                height: look.isOn ? size * 4.2 : size * 2.6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: look.isOn
+                        ? const [
+                            HeroColors.cream,
+                            HeroColors.cream,
+                            Color(0xFFD9D3C4),
+                            HeroColors.haze,
+                            Color(0x00101217),
+                          ]
+                        : const [
+                            HeroColors.cream,
+                            Color(0xFFE6E0D2),
+                            HeroColors.haze,
+                            HeroColors.dusk,
+                            Color(0x00101217),
+                          ],
+                    stops: look.isOn ? const [0, .3, .55, .8, 1] : const [0, .22, .5, .78, 1],
+                  ),
+                ),
+              ),
               if (look.isOn) ...[
                 RotationTransition(
                   turns: spin,
@@ -200,18 +224,37 @@ class HeroConnectionButton extends HookConsumerWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(color: textColor, fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: textColor, fontWeight: FontWeight.w600),
         ),
-        if (hint != null) ...[
-          const Gap(4),
+        const Gap(14),
+        // the one button people look for: it does the same as the hero
+        FilledButton(
+          key: const ValueKey("hero_action_button"),
+          onPressed: onTap,
+          style: FilledButton.styleFrom(
+            backgroundColor: look.isOn ? HeroColors.navy : HeroColors.gold,
+            foregroundColor: look.isOn ? Colors.white : HeroColors.navy,
+            padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 18),
+            textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            shape: const StadiumBorder(),
+          ),
+          child: Text(switch (look) {
+            HeroLook.connected || HeroLook.hotReloading => t.pages.home.turnOff,
+            HeroLook.failed => t.connection.tapToRetry,
+            HeroLook.disconnecting || HeroLook.connecting || HeroLook.waiting => t.connection.disconnect,
+            _ => t.pages.home.turnOn,
+          }),
+        ),
+        if (failure != null) ...[
+          const Gap(10),
           GestureDetector(
-            onTap: failure == null
-                ? null
-                : () => ref.read(dialogNotifierProvider.notifier).showCustomAlertFromErr(failure.present(t)),
+            onTap: () => ref.read(dialogNotifierProvider.notifier).showCustomAlertFromErr(failure.present(t)),
             child: Text(
-              failure == null ? hint : '$hint · ${t.connection.errorDetails}',
+              t.connection.errorDetails,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: hintColor),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: hintColor, decoration: TextDecoration.underline),
             ),
           ),
         ],
