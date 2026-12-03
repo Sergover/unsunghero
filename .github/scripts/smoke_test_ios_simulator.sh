@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-bundle_id="apple.hiddify.com"
+bundle_id="bot.unsunghero.app"
 app_bundle="build/ios/iphonesimulator/Runner.app"
 
 make ios-simulator-validate
@@ -58,3 +58,6 @@ if ! xcrun simctl spawn "$device_id" launchctl list |
 fi
 
 echo "iOS Simulator smoke test passed for $bundle_id"
+# the app's own log lines, to see how far the bootstrap got
+xcrun simctl spawn "$device_id" log show --last 40s --style compact \
+  --predicate 'process == "Runner" OR subsystem CONTAINS "unsunghero" OR eventMessage CONTAINS "hiddify"' | tail -120 || true

@@ -21,6 +21,10 @@ on:
         description: Skip the build and upload the IPA of this earlier run instead.
         type: string
         default: ''
+      smoke:
+        description: Instead of the signed IPA, build unsigned and smoke test the app in the iOS simulator (no upload).
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -30,13 +34,13 @@ jobs:
     permissions:
       contents: read
     with:
-      release: true
+      release: ${{ !inputs.smoke }}
       channel: ${{ inputs.channel }}
       generated-code: false
       runner: ${{ inputs.runner }}
 
   testflight:
-    if: ${{ !cancelled() && inputs.testflight && (inputs.run-id != '' || needs.build.result == 'success') }}
+    if: ${{ !cancelled() && inputs.testflight && !inputs.smoke && (inputs.run-id != '' || needs.build.result == 'success') }}
     needs: build
     uses: ./.github/workflows/testflight.yml
     secrets: inherit
