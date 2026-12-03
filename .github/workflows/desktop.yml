@@ -17,6 +17,20 @@ on:
         description: Build Windows too.
         type: boolean
         default: true
+      windows-signed:
+        description: Sign the Windows build and pack the MSIX for the Microsoft Store (needs the WINDOWS_SIGNING_* secrets).
+        type: boolean
+        default: false
+
+jobs:
+  windows:
+        description: Build Windows too.
+        type: boolean
+        default: true
+      windows-signed:
+        description: Sign the Windows build and pack the MSIX for the Microsoft Store (needs the WINDOWS_SIGNING_* secrets).
+        type: boolean
+        default: false
 
 jobs:
   macos:
@@ -27,7 +41,7 @@ jobs:
     with:
       release: true
       channel: ${{ inputs.channel }}
-      signed: false
+      signed: ${{ inputs.windows-signed }}
       generated-code: false
       runner: ${{ inputs.macos-runner }}
 
@@ -42,5 +56,5 @@ jobs:
     with:
       release: true
       channel: ${{ inputs.channel }}
-      signed: false
+      signed: ${{ inputs.windows-signed }}
       generated-code: false
