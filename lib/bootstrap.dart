@@ -20,6 +20,7 @@ import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/preferences/preferences_migration.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/widget/native_splash.dart';
+import 'package:hiddify/core/widget/startup_stall_screen.dart';
 import 'package:hiddify/features/app/widget/app.dart';
 import 'package:hiddify/features/auto_start/notifier/auto_start_notifier.dart';
 import 'package:hiddify/features/chain/model/chain_enum.dart';
@@ -37,8 +38,42 @@ import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+/// The bootstrap step running now, for the stall screen.
+String _currentStep = 'start';
+bool _appStarted = false;
+
+/// Nothing of the app is reachable while the native splash is up, so a bootstrap that stalls or
+/// fails before runApp shows this instead: the step, the error and the log, with Share.
+void _showStall({Object? error, String? version}) {
+  if (_appStarted) return;
+  _appStarted = true;
+  NativeSplash.remove();
+  runApp(
+    StartupStallScreen(
+      step: _currentStep,
+      error: error,
+      version: version,
+      lines: logRing.records.map(formatRecord).toList(),
+    ),
+  );
+}
+
 Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async {
   NativeSplash.preserve(widgetsBinding);
+  final watchdog = Timer(const Duration(seconds: 25), () {
+    Logger.bootstrap.error("bootstrap stalled at [$_currentStep]");
+    _showStall();
+  });
+  try {
+    await _bootstrap(widgetsBinding, env, watchdog);
+  } catch (e, stackTrace) {
+    Logger.bootstrap.error("bootstrap failed at [$_currentStep]", e, stackTrace);
+    watchdog.cancel();
+    _showStall(error: e);
+  }
+}
+
+Future<void> _bootstrap(WidgetsBinding widgetsBinding, Environment env, Timer watchdog) async {
   // phase 1 — console and the in-memory history, before the folders are known
   logStart();
   FlutterError.onError = Logger.logFlutterError;
@@ -118,15 +153,17 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   await _init("profile repository", () => container.read(profileRepositoryProvider.future));
 
   await _safeInit("active profile", () => container.read(activeProfileProvider.future), timeout: 1000);
-  await _init(
+  await _safeInit(
     "chain profile extra security",
     () => container.read(chainProfileNotifierProvider(ChainType.extraSecurity).future),
+    timeout: 5000,
   );
-  await _init(
+  await _safeInit(
     "chain profile unblocker",
     () => container.read(chainProfileNotifierProvider(ChainType.unblocker).future),
+    timeout: 5000,
   );
-  await _safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init());
+  await _safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init(), timeout: 15000);
 
   // Eagerly listen to activeProxyNotifierProvider to force synchronous evaluation in microtasks,
   // avoiding lazy build-phase flushes and sibling dependency collisions on the Home page.
@@ -158,6 +195,9 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   Logger.bootstrap.info("bootstrap took [${stopWatch.elapsedMilliseconds}ms]");
   stopWatch.stop();
 
+  watchdog.cancel();
+  if (_appStarted) return; // the stall screen is already up
+  _appStarted = true;
   runApp(
     UncontrolledProviderScope(
       container: container,
@@ -222,6 +262,7 @@ Future<void> _askWipeDb(ProviderContainer container, Object error) async {
 }
 
 Future<T> _init<T>(String name, Future<T> Function() initializer, {int? timeout}) async {
+  _currentStep = name;
   final stopWatch = Stopwatch()..start();
   Logger.bootstrap.info("initializing [$name]");
   Future<T> func() => timeout != null ? initializer().timeout(Duration(milliseconds: timeout)) : initializer();
