@@ -57,6 +57,14 @@ if ! xcrun simctl spawn "$device_id" launchctl list |
   exit 1
 fi
 
+# The startup watchdog keeps a failed app alive on its report screen, so a live process is not
+# enough: a startup-report.txt in the app's group container means the bootstrap failed.
+report="$(find "$(xcrun simctl get_app_container "$device_id" "$bundle_id" groups 2>/dev/null | awk '{print $2}')" -name startup-report.txt 2>/dev/null | head -1)"
+if [[ -n "$report" ]]; then
+  echo "The production app did not start: startup report found" >&2
+  cat "$report" >&2
+  exit 1
+fi
 echo "iOS Simulator smoke test passed for $bundle_id"
 # the app's own log lines, to see how far the bootstrap got
 xcrun simctl spawn "$device_id" log show --last 40s --style compact \

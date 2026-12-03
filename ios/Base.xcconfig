@@ -6,5 +6,5 @@
 //
 
 BASE_BUNDLE_IDENTIFIER=bot.unsunghero.app
-SERVICE_IDENTIFIER=bot.unsunghero.service
+SERVICE_IDENTIFIER=com.hiddify.app
 DEVELOPMENT_TEAM=UR4W6SHCCS
