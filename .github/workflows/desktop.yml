@@ -23,16 +23,6 @@ on:
         default: false
 
 jobs:
-  windows:
-        description: Build Windows too.
-        type: boolean
-        default: true
-      windows-signed:
-        description: Sign the Windows build and pack the MSIX for the Microsoft Store (needs the WINDOWS_SIGNING_* secrets).
-        type: boolean
-        default: false
-
-jobs:
   macos:
     uses: ./.github/workflows/build-macos.yml
     secrets: inherit
@@ -41,7 +31,7 @@ jobs:
     with:
       release: true
       channel: ${{ inputs.channel }}
-      signed: ${{ inputs.windows-signed }}
+      signed: false
       generated-code: false
       runner: ${{ inputs.macos-runner }}
 
