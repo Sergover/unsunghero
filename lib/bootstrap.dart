@@ -15,6 +15,7 @@ import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/logger/crash/app_crash_store.dart';
 import 'package:hiddify/core/logger/logger.dart';
 import 'package:hiddify/core/logger/logger_setup.dart';
+import 'package:hiddify/core/logger/sinks/file_sink.dart';
 import 'package:hiddify/core/model/environment.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/preferences/preferences_migration.dart';
@@ -42,12 +43,26 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 String _currentStep = 'start';
 bool _appStarted = false;
 
+/// Where the stall report is also written, once the folders are known: a phone or a Mac with
+/// nothing on screen can still be read from disk.
+String? _reportDir;
+
 /// Nothing of the app is reachable while the native splash is up, so a bootstrap that stalls or
 /// fails before runApp shows this instead: the step, the error and the log, with Share.
 void _showStall({Object? error, String? version}) {
   if (_appStarted) return;
   _appStarted = true;
   NativeSplash.remove();
+  final dir = _reportDir;
+  if (dir != null) {
+    final lines = [
+      'stalled at: $_currentStep',
+      if (error != null) 'error: $error',
+      '',
+      ...logRing.records.map(formatRecord),
+    ];
+    unawaited(writeLinesToFile('$dir/startup-report.txt', lines).catchError((_) {}));
+  }
   runApp(
     StartupStallScreen(
       step: _currentStep,
@@ -90,6 +105,7 @@ Future<void> _bootstrap(WidgetsBinding widgetsBinding, Environment env, Timer wa
   await _init("directories", () => container.read(appDirectoriesProvider.future));
   // phase 2 — the folders exist, so app.log can be opened
   logAddFile(container.read(logPathResolverProvider).appFile().path);
+  _reportDir = container.read(appDirectoriesProvider).requireValue.workingDir.path;
   openAppCrashStore(container.read(appDirectoriesProvider).requireValue.workingDir.path);
 
   final appInfo = await _init("app info", () => container.read(appInfoProvider.future));

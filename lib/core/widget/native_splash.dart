@@ -1,58 +1,96 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_native_splash/flutter_native_splash.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:hiddify/utils/platform_utils.dart';
 
-const _light = Color(0xFFFBF8FF);
-const _dark = Color(0xFF121318);
+const _night = Color(0xFF101217);
+const _dusk = Color(0xFF23262E);
+const _haze = Color(0xFF6F727E);
+const _gold = Color(0xFFD9A93A);
 
-/// The native splash, the Hiddify logo on the app's background, from the tap until the app shows its first
-/// screen. Removed once: removing it twice fails an assertion.
+/// The splash, from the tap until the app shows its first screen.
 ///
-/// Desktop has no native splash: the window is shown during bootstrap, long before the app's first screen,
-/// and held frames would leave it blank (white). There Flutter draws the splash itself, from the start, and
-/// keeps it over the app ([cover]) until [remove].
+/// The platform's own launch image (the hero in a white circle on the night background) covers the
+/// engine start; Flutter's very first frame is this same picture, drawn here, with the gold light
+/// breathing round the hero while the app boots. It stays over the app ([cover]) until [remove], so
+/// the home page never shows half built. Removed once.
 abstract final class NativeSplash {
   static bool _removed = false;
   static final _showing = ValueNotifier(true);
 
-  static bool get _drawn => !kIsWeb && PlatformUtils.isDesktop;
-
-  /// Holds Flutter's first frame, so the native splash stays; on desktop, draws the splash.
+  /// Draws the splash as the first frame, on every platform but web.
   static void preserve(WidgetsBinding binding) {
     if (kIsWeb) return;
-    if (_drawn) {
-      runApp(const _Splash());
-      return;
-    }
-    FlutterNativeSplash.preserve(widgetsBinding: binding);
+    runApp(const _Splash());
   }
 
-  /// The app, under the splash while it is up (desktop).
-  static Widget cover(Widget app) => _drawn ? _SplashCover(child: app) : app;
+  /// The app, under the splash while it is up.
+  static Widget cover(Widget app) => kIsWeb ? app : _SplashCover(child: app);
 
-  /// Lets Flutter's frames through: the splash goes.
+  /// Fades the splash out: the app is there.
   static void remove() {
     if (kIsWeb || _removed) return;
     _removed = true;
-    if (_drawn) {
-      _showing.value = false;
-      return;
-    }
-    FlutterNativeSplash.remove();
+    _showing.value = false;
   }
 }
 
-class _Splash extends StatelessWidget {
+/// The hero in a white circle on the dark field, a gold light breathing round him.
+class _Splash extends StatefulWidget {
   const _Splash();
 
   @override
+  State<_Splash> createState() => _SplashState();
+}
+
+class _SplashState extends State<_Splash> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))
+    ..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final dark = View.of(context).platformDispatcher.platformBrightness == Brightness.dark;
-    return ColoredBox(
-      color: dark ? _dark : _light,
-      child: Center(child: SvgPicture.asset('assets/images/logo.svg', width: 96, height: 96)),
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -.1),
+            radius: .7,
+            colors: [_dusk, _night, _night],
+            stops: [0, .6, 1],
+          ),
+        ),
+        child: Center(
+          child: AnimatedBuilder(
+            animation: _pulse,
+            builder: (context, child) {
+              final a = .35 + .65 * Curves.easeInOut.transform(_pulse.value);
+              return Container(
+                width: 200,
+                height: 200,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFFFFFF),
+                  boxShadow: [
+                    BoxShadow(color: _gold.withValues(alpha: .18 * a), blurRadius: 90, spreadRadius: 30),
+                    BoxShadow(color: _gold.withValues(alpha: .35 * a), blurRadius: 40, spreadRadius: 6),
+                    BoxShadow(color: _haze.withValues(alpha: .25), blurRadius: 30, offset: const Offset(0, 14)),
+                  ],
+                ),
+                child: child,
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(26),
+              child: Image.asset('assets/images/emblem.png', fit: BoxFit.contain),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -85,7 +123,7 @@ class _SplashCoverState extends State<_SplashCover> {
               ignoring: !showing,
               child: AnimatedOpacity(
                 opacity: showing ? 1 : 0,
-                duration: const Duration(milliseconds: 200),
+                duration: const Duration(milliseconds: 350),
                 onEnd: () => setState(() => _gone = true),
                 child: splash,
               ),
