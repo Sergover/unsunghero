@@ -724,12 +724,19 @@ class ConfigOptionRepository with ExceptionHandler, InfraLogger {
         (options) => Either.tryCatch(() {
           final own = options.toJson();
           final merged = ProfileParser.applyProfileOverride(options.toJson(), profileOverride);
-          // a subscription's extra-security header must not turn the chain on either
-          merged['chain-status'] = ChainStatus.off.key;
-          merged.remove('extra-security');
-          return SingboxConfigOption.fromJson(keepOwnDnsBehindExtraSecurity(own, merged));
+          return SingboxConfigOption.fromJson(keepOwnDnsBehindExtraSecurity(own, withoutChain(own, merged)));
         }, ConfigOptionFailure.unexpected),
       );
+
+  /// UnsungHero runs without the chain: a subscription's chain-status or extra-security headers
+  /// must not turn it on. The user's own extra-security block stays (the model requires it); its
+  /// mode is off, since the chain settings are not offered.
+  @visibleForTesting
+  static Map<String, dynamic> withoutChain(Map<String, dynamic> own, Map<String, dynamic> merged) => {
+    ...merged,
+    'chain-status': ChainStatus.off.key,
+    'extra-security': own['extra-security'],
+  };
 
   /// Behind extra security the remote DNS answers through the hop, which a profile's own resolver
   /// was never meant for. So whenever extra security is on when connecting, from the user's
